@@ -42,7 +42,13 @@ async function main() {
   if (!post.ok) throw Error('write_failed');
   const result = await post.json();
       if (result.updated===1) updated++; else if(result.skipped===1) skipped++; else throw Error('invalid_response');
-    } catch { failed++; }
+    } catch (error) {
+      failed++;
+      // Report only a bounded internal error code and target ID, never credentials or URLs.
+      const known = new Set(['invalid_target','unverified_counts','invalid_timestamp','write_failed','invalid_response']);
+      const reason = error instanceof Error && known.has(error.message) ? error.message : 'monitor_or_network_failed';
+      console.error(JSON.stringify({target_id:String(target.id),result:'target_failed',reason}));
+    }
     console.log(JSON.stringify({processed:updated+failed+skipped,updated,failed,skipped}));
   }
   console.log(JSON.stringify({targets_received:data.targets.length,targets_selected:targets.length,updated,failed,skipped,result:failed?'partial_failure':'batch_complete'}));
